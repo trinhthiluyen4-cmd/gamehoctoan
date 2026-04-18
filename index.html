@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bé Tập Tách Gộp - Phạm Vi 4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: #f0fdf4; /* Light green background like a classroom */
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .hand-drawn {
+            font-family: 'Patrick Hand', cursive;
+        }
+        .bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.36, 0, 0.66, -0.56) both;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        .team-blue { background-color: #60a5fa; border-color: #2563eb; }
+        .team-pink { background-color: #f472b6; border-color: #db2777; }
+        
+        .item-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .item-card:hover { transform: translateY(-5px) rotate(3deg); }
+        
+        /* Classroom floor */
+        .floor {
+            background: linear-gradient(to bottom, #fde68a 0%, #fbbf24 100%);
+            height: 100px;
+            width: 100%;
+            position: fixed;
+            bottom: 0;
+            z-index: -1;
+        }
+
+        .drop-zone {
+            min-height: 120px;
+            border: 3px dashed #cbd5e1;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px;
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        @keyframes floating {
+            0% { transform: translatey(0px); }
+            50% { transform: translatey(-10px); }
+            100% { transform: translatey(0px); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header & Scoreboard -->
+    <header class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
+        <div class="text-center md:text-left">
+            <h1 class="text-4xl md:text-5xl font-bold text-green-600 drop-shadow-sm hand-drawn">Bé Tập Tách Gộp! (Phạm vi 4)</h1>
+            <p class="text-lg text-slate-600 italic">Cùng giúp các bạn nhỏ về đích nhé!</p>
+        </div>
+
+        <!-- Bảng điểm -->
+        <div class="flex gap-4 bg-white p-4 rounded-3xl shadow-xl border-4 border-yellow-400">
+            <div class="text-center px-4">
+                <div class="w-12 h-12 rounded-full team-blue mx-auto mb-1 border-2"></div>
+                <p class="font-bold text-blue-600">Đội Xanh</p>
+                <span id="scoreXanh" class="text-3xl font-black">0</span>
+            </div>
+            <div class="flex items-center text-2xl font-bold text-yellow-500">VS</div>
+            <div class="text-center px-4">
+                <div class="w-12 h-12 rounded-full team-pink mx-auto mb-1 border-2"></div>
+                <p class="font-bold text-pink-600">Đội Hồng</p>
+                <span id="scoreHong" class="text-3xl font-black">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left Sidebar: Instruction / Mascot -->
+        <div class="md:col-span-3 flex flex-col items-center">
+            <div id="mascot" class="w-40 h-40 bg-white rounded-full shadow-lg flex items-center justify-center mb-4 floating border-4 border-green-200 overflow-hidden">
+                <!-- SVG Mascot (Bunny) -->
+                <svg viewBox="0 0 100 100" class="w-32 h-32">
+                    <circle cx="50" cy="60" r="35" fill="#fecaca" />
+                    <ellipse cx="35" cy="30" rx="10" ry="25" fill="#fecaca" />
+                    <ellipse cx="65" cy="30" rx="10" ry="25" fill="#fecaca" />
+                    <circle cx="40" cy="55" r="3" fill="#000" />
+                    <circle cx="60" cy="55" r="3" fill="#000" />
+                    <path d="M 45 65 Q 50 70 55 65" stroke="#000" fill="transparent" />
+                </svg>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-md border-2 border-green-100 text-center">
+                <p id="instruction" class="text-lg font-bold text-slate-700">Lượt của đội <span id="currentTeamDisplay" class="text-blue-600">Xanh</span>! Hãy tách 4 vật ra nào!</p>
+            </div>
+        </div>
+
+        <!-- Center: Game Board -->
+        <div class="md:col-span-9 bg-white/80 backdrop-blur-sm p-6 rounded-3xl shadow-2xl border-4 border-white min-h-[400px] relative">
+            
+            <!-- Game Stages -->
+            <div id="gameContent" class="space-y-8">
+                <!-- 1. Source Group (4 objects) -->
+                <div class="text-center">
+                    <h3 class="text-xl font-bold mb-4 text-orange-500">Nhóm ban đầu: 4 vật</h3>
+                    <div id="sourceGroup" class="flex justify-center gap-4 min-h-[100px] p-4 bg-orange-50 rounded-2xl">
+                        <!-- Items will be injected here -->
+                    </div>
+                </div>
+
+                <!-- 2. Target Zones (Split) -->
+                <div class="grid grid-cols-2 gap-8 items-center justify-center">
+                    <div class="space-y-2">
+                        <p class="text-center font-bold text-slate-500">Phần A</p>
+                        <div id="zoneA" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <p class="text-center text-2xl font-black text-slate-400" id="countA">0</p>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-center font-bold text-slate-500">Phần B</p>
+                        <div id="zoneB" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <p class="text-center text-2xl font-black text-slate-400" id="countB">0</p>
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="flex justify-center gap-4">
+                    <button onclick="checkResult()" id="btnCheck" class="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-full text-xl font-bold shadow-lg transform active:scale-95 transition-all">Kiểm tra & Gộp lại</button>
+                    <button onclick="resetRound()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-3 rounded-full text-xl font-bold transition-all">Làm lại</button>
+                </div>
+            </div>
+
+            <!-- Feedback Overlay -->
+            <div id="overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 rounded-3xl z-10 text-center p-6">
+                <div class="bounce-in">
+                    <div id="overlayIcon" class="text-8xl mb-4">🌟</div>
+                    <h2 id="overlayTitle" class="text-4xl font-bold mb-2">Tuyệt vời!</h2>
+                    <p id="overlayMessage" class="text-xl mb-6">Đội Xanh đã hoàn thành xuất sắc!</p>
+                    <button onclick="nextTurn()" class="bg-blue-500 text-white px-10 py-4 rounded-full text-2xl font-bold shadow-xl">Tiếp tục 🏃‍♂️</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floor Decorations -->
+    <div class="floor"></div>
+    <div class="fixed bottom-10 left-10 text-6xl opacity-20 floating">🍎</div>
+    <div class="fixed bottom-10 right-10 text-6xl opacity-20 floating" style="animation-delay: 1s;">🌸</div>
+    <div class="fixed bottom-24 left-1/4 text-5xl opacity-10 floating" style="animation-delay: 0.5s;">🧸</div>
+
+    <script>
+        let scoreXanh = 0;
+        let scoreHong = 0;
+        let currentTeam = 'Xanh'; // 'Xanh' or 'Hong'
+        const itemsList = ['🍎', '🌸', '🧸', '🐱', '🐥', '🍓'];
+        let currentItemType = '🍎';
+
+        const sourceGroup = document.getElementById('sourceGroup');
+        const zoneA = document.getElementById('zoneA');
+        const zoneB = document.getElementById('zoneB');
+        const countA = document.getElementById('countA');
+        const countB = document.getElementById('countB');
+        const currentTeamDisplay = document.getElementById('currentTeamDisplay');
+        const instruction = document.getElementById('instruction');
+
+        function initGame() {
+            resetRound();
+        }
+
+        function resetRound() {
+            // Clear all zones
+            sourceGroup.innerHTML = '';
+            zoneA.innerHTML = '';
+            zoneB.innerHTML = '';
+            countA.innerText = '0';
+            countB.innerText = '0';
+            
+            // Randomize item for this turn
+            currentItemType = itemsList[Math.floor(Math.random() * itemsList.length)];
+            
+            // Fill source group with 4 items
+            for (let i = 0; i < 4; i++) {
+                const item = document.createElement('div');
+                item.className = 'item-card text-5xl bg-white p-2 rounded-xl shadow-md border-2 border-orange-100 select-none';
+                item.innerText = currentItemType;
+                item.draggable = true;
+                item.id = 'item-' + i;
+                item.ondragstart = drag;
+                item.onclick = () => moveToNextAvailableZone(item);
+                sourceGroup.appendChild(item);
+            }
+            
+            updateTeamStyles();
+            document.getElementById('overlay').classList.add('hidden');
+        }
+
+        function updateTeamStyles() {
+            if (currentTeam === 'Xanh') {
+                currentTeamDisplay.innerText = 'Xanh';
+                currentTeamDisplay.className = 'text-blue-600 font-black';
+                instruction.innerText = 'Lượt của đội Xanh! Bé hãy tách 4 vật ra nào!';
+            } else {
+                currentTeamDisplay.innerText = 'Hồng';
+                currentTeamDisplay.className = 'text-pink-600 font-black';
+                instruction.innerText = 'Lượt của đội Hồng! Cố gắng lên bé ơi!';
+            }
+        }
+
+        // Support for tap/click movement (easier for 4-year-olds than drag)
+        function moveToNextAvailableZone(el) {
+            if (el.parentNode === sourceGroup) {
+                // Default move to A, if A has some move to B? Or just cycle.
+                // For toddlers, let's make it smart: if in source, move to A unless A is clicked.
+                zoneA.appendChild(el);
+            } else if (el.parentNode === zoneA) {
+                zoneB.appendChild(el);
+            } else {
+                sourceGroup.appendChild(el);
+            }
+            updateCounts();
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            
+            // Handle drop on zone or child of zone
+            let target = ev.target;
+            while (target && !target.classList.contains('drop-zone') && target !== sourceGroup) {
+                target = target.parentNode;
+            }
+            
+            if (target) {
+                target.appendChild(draggedElement);
+                updateCounts();
+            }
+        }
+
+        function updateCounts() {
+            countA.innerText = zoneA.children.length;
+            countB.innerText = zoneB.children.length;
+            
+            // Visual feedback for numbers
+            countA.className = `text-2xl font-black ${zoneA.children.length > 0 ? 'text-orange-500 scale-125' : 'text-slate-400'} transition-all`;
+            countB.className = `text-2xl font-black ${zoneB.children.length > 0 ? 'text-orange-500 scale-125' : 'text-slate-400'} transition-all`;
+        }
+
+        function checkResult() {
+            const a = zoneA.children.length;
+            const b = zoneB.children.length;
+            
+            if (a + b === 4 && a > 0 && b > 0) {
+                showFeedback(true, a, b);
+            } else if (a + b === 4 && (a === 0 || b === 0)) {
+                showMessage("Bé ơi, hãy tách 4 vật thành 2 phần khác nhau nhé!");
+            } else {
+                showMessage("Bé hãy kéo hết các vật xuống 2 ô nhé!");
+            }
+        }
+
+        function showMessage(msg) {
+            instruction.innerText = msg;
+            instruction.classList.add('text-red-500');
+            setTimeout(() => {
+                instruction.classList.remove('text-red-500');
+                updateTeamStyles();
+            }, 3000);
+        }
+
+        function showFeedback(isCorrect, a, b) {
+            const overlay = document.getElementById('overlay');
+            const title = document.getElementById('overlayTitle');
+            const msg = document.getElementById('overlayMessage');
+            const icon = document.getElementById('overlayIcon');
+
+            if (isCorrect) {
+                icon.innerText = "🎉";
+                title.innerText = "Đúng rồi!";
+                msg.innerText = `4 đã được tách thành ${a} và ${b}. Thật là giỏi!`;
+                
+                if (currentTeam === 'Xanh') {
+                    scoreXanh++;
+                    document.getElementById('scoreXanh').innerText = scoreXanh;
+                } else {
+                    scoreHong++;
+                    document.getElementById('scoreHong').innerText = scoreHong;
+                }
+            }
+            
+            overlay.classList.remove('hidden');
+        }
+
+        function nextTurn() {
+            // Swap team
+            currentTeam = currentTeam === 'Xanh' ? 'Hong' : 'Xanh';
+            resetRound();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
